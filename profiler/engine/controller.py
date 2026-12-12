@@ -1,25 +1,35 @@
 
-import time
-from functools import wraps
+from profiler.engine.sampler import Sampler
+from profiler.exporters.json_exporter import export_profile
 
-def measure_time(func):
+class ProfilingController:
 
-    @wraps(func)
-    def wrapper(*args, **kwargs):
+    def __init__(self, interval_ms=100):
 
-        start = time.perf_counter()
-
-        result = func(*args, **kwargs)
-
-        end = time.perf_counter()
-
-        execution_time = end - start
-
-        print(
-            f"{func.__name__}: "
-            f"{execution_time:.6f} seconds"
+        self.sampler = Sampler(
+            interval_ms=interval_ms
         )
 
-        return result
+    def run(self, duration_seconds=5):
 
-    return wrapper
+        print("TachyonPulse profiling started")
+
+        samples = self.sampler.start(
+            duration_seconds=duration_seconds
+        )
+
+        output = export_profile(samples)
+
+        print("Profiling completed")
+        print("Total samples:", len(samples))
+        print("Output:", output)
+
+        return samples
+
+if __name__ == "__main__":
+
+    controller = ProfilingController(
+        interval_ms=100
+    )
+
+    controller.run(duration_seconds=5)
