@@ -45,3 +45,4 @@ if __name__ == "__main__":
 
     for key, value in info.items():
         print(f"{key}: {value}")
+
