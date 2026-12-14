@@ -1,48 +1,60 @@
+"""Cross-platform process metadata collection."""
 
-from pathlib import Path
 import os
+from typing import TypedDict
 
-PROC_ROOT = Path("/proc")
+import psutil
 
-def get_process_info(pid: int) -> dict:
-    """Return basic Linux metadata for a process."""
 
-    if pid <= 0:
-        raise ValueError("PID must be a positive integer")
+class ProcessInfo(TypedDict):
+    """Portable process metadata returned by :func:`get_process_info`."""
 
-    process_dir = PROC_ROOT / str(pid)
+    pid: int
+    name: str
+    parent_pid: int
+    status: str
+    state: str
+    thread_count: int
+    executable: str
+    command_line: list[str]
+    command: str
+    is_current_process: bool
 
-    if not process_dir.exists():
-        raise ProcessLookupError(f"Process {pid} does not exist")
 
-    status = process_dir / "status"
-    cmdline = process_dir / "cmdline"
+def get_process_info(pid: int) -> ProcessInfo:
+    """Return process metadata, raising standard errors for invalid targets."""
+    if isinstance(pid, bool) or not isinstance(pid, int) or pid <= 0:
+        raise ValueError("PID must be a positive integer.")
 
-    status_data = {}
-
-    for line in status.read_text().splitlines():
-        if ":" in line:
-            key, value = line.split(":", 1)
-            status_data[key] = value.strip()
-
-    command = cmdline.read_bytes().replace(b"\0", b" ").decode(
-        errors="replace"
-    ).strip()
+    try:
+        process = psutil.Process(pid)
+        name = process.name()
+        parent_pid = process.ppid()
+        status = process.status()
+        thread_count = process.num_threads()
+        executable = process.exe()
+        command_line = process.cmdline()
+    except (psutil.NoSuchProcess, psutil.ZombieProcess) as error:
+        raise ProcessLookupError(f"Process {pid} does not exist.") from error
+    except psutil.AccessDenied as error:
+        raise PermissionError(
+            f"Access denied while inspecting process {pid}."
+        ) from error
 
     return {
-        "pid": pid,
-        "name": status_data.get("Name", "Unknown"),
-        "state": status_data.get("State", "Unknown"),
-        "parent_pid": int(status_data.get("PPid", 0)),
-        "thread_count": int(status_data.get("Threads", 0)),
-        "uid": status_data.get("Uid", "Unknown"),
-        "command": command,
-        "is_current_process": pid == os.getpid(),
+        "pid": process.pid,
+        "name": name,
+        "parent_pid": parent_pid,
+        "status": status,
+        "state": status,
+        "thread_count": thread_count,
+        "executable": executable,
+        "command_line": command_line,
+        "command": " ".join(command_line),
+        "is_current_process": process.pid == os.getpid(),
     }
 
+
 if __name__ == "__main__":
-    info = get_process_info(os.getpid())
-
-    for key, value in info.items():
+    for key, value in get_process_info(os.getpid()).items():
         print(f"{key}: {value}")
-
