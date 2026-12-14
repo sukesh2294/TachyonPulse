@@ -1,3 +1,5 @@
 # Profiler
 line_profiler
 pytest
+psutil
+py-spy
