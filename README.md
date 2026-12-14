@@ -96,6 +96,13 @@ python -c "import os; from profiler.collectors.process_inspector import get_proc
   and py-spy upstream lists Windows and Linux support, but attachment depends
   on OS permissions, Python implementation/version support, and a working
   py-spy installation.
+- In the checked Windows environment (64-bit CPython 3.11.9 and py-spy 0.4.4),
+  both attaching to a running workload and asking py-spy to launch it failed
+  with `Failed to find python version from target process`. The CLI options
+  were verified, but successful external profiling was not. Confirm
+  compatibility with the target Python distribution before relying on a
+  profile; py-spy documents that Python symbol/PDB availability can affect
+  interpreter discovery ([py-spy FAQ](https://github.com/benfred/py-spy#how-does-py-spy-work)).
 - In-process snapshots are for the current process only; they cannot inspect
   Python frames in another process.
 - External py-spy output is a py-spy flame graph, not the TachyonPulse JSON

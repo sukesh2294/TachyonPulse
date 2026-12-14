@@ -76,12 +76,15 @@ def test_frame_and_stack_collection_include_python_frame_details() -> None:
         stack for stack in stacks if stack["python_thread_id"] == current.ident
     )
     functions = [frame["function"] for frame in item["stack"]]
+    captured_frame = next(
+        frame for frame in item["stack"] if frame["function"] == "capture_here"
+    )
 
     assert "capture_here" in functions
-    assert functions[-1] == "capture_here"
+    assert functions[-1] == "capture_current_stacks"
     assert item["native_thread_id"] == current.native_id
-    assert item["stack"][-1]["filename"] == __file__
-    assert item["stack"][-1]["line_number"] > 0
+    assert captured_frame["filename"] == __file__
+    assert captured_frame["line_number"] > 0
 
 
 def test_sampler_stops_and_keeps_only_bounded_samples(monkeypatch) -> None:

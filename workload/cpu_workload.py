@@ -1,6 +1,7 @@
 """Small sustained CPU workload for demonstrating external sampling."""
 
 import argparse
+import math
 import os
 import time
 
@@ -21,8 +22,8 @@ def main() -> None:
         help="workload duration in seconds (default: 60)",
     )
     arguments = parser.parse_args()
-    if arguments.duration <= 0:
-        parser.error("--duration must be positive")
+    if not math.isfinite(arguments.duration) or arguments.duration <= 0:
+        parser.error("--duration must be a positive, finite number")
 
     print(f"Workload PID: {os.getpid()}", flush=True)
     cpu_work(arguments.duration)

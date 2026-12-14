@@ -3,6 +3,7 @@
 import os
 import shutil
 import subprocess
+import sysconfig
 import tempfile
 import time
 from pathlib import Path
@@ -40,6 +41,17 @@ def _build_py_spy_command(
     ]
 
 
+def _find_py_spy() -> str | None:
+    """Find py-spy on PATH or in the active interpreter's scripts directory."""
+    executable = shutil.which("py-spy")
+    if executable is not None:
+        return executable
+
+    executable_name = "py-spy.exe" if os.name == "nt" else "py-spy"
+    interpreter_executable = Path(sysconfig.get_path("scripts")) / executable_name
+    return str(interpreter_executable) if interpreter_executable.is_file() else None
+
+
 def attach_to_process(
     pid: int,
     duration: int = 30,
@@ -60,7 +72,7 @@ def attach_to_process(
         raise ValueError("Duration must be a positive integer in seconds.")
 
     process_info = get_process_info(pid)
-    py_spy_path = shutil.which("py-spy")
+    py_spy_path = _find_py_spy()
     if py_spy_path is None:
         raise RuntimeError(
             "py-spy was not found on PATH. Install it with "
@@ -95,6 +107,8 @@ def attach_to_process(
             raise TimeoutError(
                 f"py-spy profiling timed out after {duration + 60} seconds."
             ) from error
+        except OSError as error:
+            raise RuntimeError(f"Unable to start py-spy: {error}") from error
 
         if result.returncode != 0:
             details = result.stderr.strip() or result.stdout.strip()
