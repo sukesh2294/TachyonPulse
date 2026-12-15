@@ -1,15 +1,28 @@
-def process_profile(profile_data):
-    total_samples = sum(item["samples"] for item in profile_data)
-
-    result = []
+def aggregate_profile(profile_data):
+    combined={}
     for item in profile_data:
-        percentage=0
+        name =item["function"]
+        samples=item["samples"]
+        if not name or samples < 0:
+            continue
+        if name in combined:
+            combined[name] +=samples
+        else:
+            combined[name] =samples
+    return combined
 
-        if total_samples>0:
-            percentage = (item["samples"]/total_samples)*100
+def process_profile(profile_data):
+    combined=aggregate_profile(profile_data)
+    total_samples=sum(combined.values())
+    result =[]
+    for name, samples in combined.items():
+        percentage=0
+        if total_samples >0:
+            percentage =(samples / total_samples) *100
         result.append({
-            "function": item["function"],
-            "samples": item["samples"],
-            "percentage": round(percentage, 2)
-        })
+            "function": name,
+            "samples": samples,
+            "percentage": round(percentage, 2)})
+    
+    result.sort(key=lambda item: item["samples"], reverse=True)
     return result
