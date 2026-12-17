@@ -25,3 +25,11 @@ class ProfileData(BaseModel):
     metadata: dict
     sampling: dict
     samples: list[Sample]    
+@router.post("/profiler")
+def receive_profile(data: ProfileData):
+    return {
+        "message":"Profile received successfully",
+        "session_id":data.session_id,
+        "total_samples":len(data.samples)
+    }
+    
