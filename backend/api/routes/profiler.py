@@ -1,5 +1,7 @@
 from fastapi import APIRouter
 from pydantic import BaseModel
+from backend.database import SessionLocal
+from backend.models import Profile
 
 router=APIRouter()
 
@@ -27,9 +29,19 @@ class ProfileData(BaseModel):
     samples: list[Sample]    
 @router.post("/profiler")
 def receive_profile(data: ProfileData):
+    with SessionLocal() as db:
+        profile = Profile(
+            session_id=data.session_id,
+            total_samples=len(data.samples),
+            profile_data=data.model_dump()
+        )
+
+        db.merge(profile)
+        db.commit()
+
     return {
-        "message":"Profile received successfully",
-        "session_id":data.session_id,
-        "total_samples":len(data.samples)
+        "message": "Profile saved successfully",
+        "session_id": data.session_id,
+        "total_samples": len(data.samples)
     }
     
