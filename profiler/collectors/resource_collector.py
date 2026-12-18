@@ -2,7 +2,6 @@
 import psutil
 import time
 
-
 def collect_resource_metrics(pid: int) -> dict:
     """
     Collect CPU and memory metrics for a process.
@@ -60,3 +59,5 @@ def collect_resource_metrics(pid: int) -> dict:
 
     except psutil.AccessDenied:
         raise PermissionError(f"Access denied for PID {pid}.")
+
+    
